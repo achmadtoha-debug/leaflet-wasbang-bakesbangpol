@@ -16,7 +16,10 @@ jobs:
           node-version: '20'
 
       - name: Install Playwright
-        run: npx playwright install chromium
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
 
       - name: Generate PDF dan PNG A4 Lanskap
         run: |
@@ -27,7 +30,10 @@ jobs:
               const browser = await chromium.launch();
               const page = await browser.newPage({ viewport: { width: 1400, height: 990 } });
               await page.goto("file://" + path.resolve("index.html"), { waitUntil: "networkidle" });
+              await page.emulateMedia({ media: "print" });
               await page.pdf({ path: "leaflet-wasbang.pdf", format: "A4", landscape: true, printBackground: true });
+              await page.emulateMedia({ media: "screen" });
+              await page.evaluate(() => document.body.classList.remove("show-guides"));
               const sheets = await page.$$(".sheet");
               await sheets[0].screenshot({ path: "sisi-luar.png" });
               await sheets[1].screenshot({ path: "sisi-dalam.png" });
