@@ -1,0 +1,45 @@
+name: Render Leaflet PDF & PNG
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-leaflet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        run: npx playwright install chromium
+
+      - name: Generate PDF dan PNG A4 Lanskap
+        run: |
+          node -e '
+            const { chromium } = require("playwright");
+            const path = require("path");
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage({ viewport: { width: 1400, height: 990 } });
+              await page.goto("file://" + path.resolve("index.html"), { waitUntil: "networkidle" });
+              await page.pdf({ path: "leaflet-wasbang.pdf", format: "A4", landscape: true, printBackground: true });
+              const sheets = await page.$$(".sheet");
+              await sheets[0].screenshot({ path: "sisi-luar.png" });
+              await sheets[1].screenshot({ path: "sisi-dalam.png" });
+              await browser.close();
+            })();
+          '
+
+      - name: Upload Hasil Cetak sebagai Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: leaflet-siap-cetak
+          path: |
+            leaflet-wasbang.pdf
+            sisi-luar.png
+            sisi-dalam.png
