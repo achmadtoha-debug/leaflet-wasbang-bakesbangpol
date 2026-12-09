@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaflet Wawasan Kebangsaan - Bakesbangpol (Edisi Pelajar & Mahasiswa)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #F8F7F4;
+      --navy: #0F294A;
+      --crimson: #D9383A;
+      --amber: #E5A93C;
+      --amber-soft: #FDF3DC;
+      --ink: #1E293B;
+      --muted: #475569;
+      --grid-line: rgba(15, 41, 74, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #CBD5E1;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 0 40px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Toolbar khusus tampilan layar (hilang saat dicetak) */
+    .toolbar {
+      position: sticky;
+      top: 12px;
+      z-index: 100;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 10px 25px rgba(15, 41, 74, 0.25);
+      font-size: 13px;
+    }
+
+    .toolbar button {
+      background: var(--amber);
+      color: var(--navy);
+      border: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Kanvas A4 Lanskap (297mm x 210mm) */
+    .sheet {
+      width: 297mm;
+      height: 210mm;
+      background-color: var(--bg-paper);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 6mm 6mm;
+      display: grid;
+      grid-template-columns: repeat(3, 99mm);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel {
+      width: 99mm;
+      height: 210mm;
+      padding: 8.5mm 7.5mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* Garis bantu lipatan */
+    body.show-guides .panel:not(:last-child) {
+      border-right: 1px dashed rgba(217, 56, 58, 0.55);
+    }
+
+    /* Tipografi & Badge */
+    .badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 7.2pt;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 3.5mm;
+    }
+
+    .badge-amber { background: var(--amber); color: var(--navy); }
+    .badge-crimson { background: var(--crimson); color: #fff; }
+    .badge-navy { background: var(--navy); color: #fff; }
+
+    h1, h2, h3 {
+      font-family: 'Montserrat', sans-serif;
+      color: var(--navy);
+      line-height: 1.18;
+    }
+
+    .panel-title {
+      font-size: 14.5pt;
+      font-weight: 800;
+      margin-bottom: 2.5mm;
+    }
+
+    .lead-text {
+      font-size: 8pt;
+      line-height: 1.42;
+      color: var(--muted);
+      margin-bottom: 3.5mm;
+    }
+
+    /* Kartu Editorial Umum */
+    .card-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2.8mm;
+      flex-grow: 1;
+      justify-content: center;
+    }
+
+    .ed-card {
+      background: #fff;
+      border: 1.5px solid var(--navy);
+      border-radius: 8px;
+      padding: 2.8mm 3.2mm;
+      box-shadow: 2.5px 2.5px 0 var(--amber);
+      display: flex;
+      align-items: flex-start;
+      gap: 2.8mm;
+    }
+
+    .ed-card-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .ed-card h3 {
+      font-size: 8.6pt;
+      font-weight: 800;
+      margin-bottom: 1mm;
+    }
+
+    .ed-card p {
+      font-size: 7.3pt;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    /* PANEL 6: Sampul Belakang */
+    .quote-box {
+      background: var(--navy);
+      color: #fff;
+      padding: 5mm 4.5mm;
+      border-radius: 10px;
+      box-shadow: 4px 4px 0 var(--amber);
+      position: relative;
+      margin-bottom: 4mm;
+    }
+
+    .quote-box p {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 10pt;
+      font-weight: 700;
+      line-height: 1.38;
+      text-align: center;
+    }
+
+    .qr-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 2.5mm 0;
+    }
+
+    .qr-frame {
+      background: #fff;
+      border: 2px solid var(--navy);
+      border-radius: 10px;
+      padding: 3mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .qr-pill {
+      background: var(--amber);
+      border: 1.5px solid var(--navy);
+      color: var(--navy);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 7.5pt;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 6px;
+      margin-top: -6px;
+    }
+
+    .contact-box {
+      border-top: 1.5px solid rgba(15, 41, 74, 0.18);
+      padding-top: 2.5mm;
+      font-size: 7pt;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+
+    .contact-box strong {
+      font-family: 'Montserrat', sans-serif;
+      color: var(--navy);
+      font-size: 7.6pt;
+      display: block;
+      margin-bottom: 1mm;
+    }
+
+    /* PANEL 1: Sampul Depan */
+    .cover-header {
+      text-align: center;
+      border-bottom: 1.5px solid rgba(15, 41, 74, 0.15);
+      padding-bottom: 2.5mm;
+    }
+
+    .cover-header .gov {
+      font-size: 6.8pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .cover-header .agency {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 8.2pt;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 1px;
+    }
+
+    .cover-hero {
+      text-align: center;
+      margin-top: 3mm;
+    }
+
+    .cover-hero .badge {
+      align-self: center;
+      margin-bottom: 3mm;
+    }
+
+    .cover-headline {
+      font-size: 20pt;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 2.5mm;
+    }
+
+    .cover-headline span {
+      color: var(--crimson);
+      box-shadow: inset 0 -7px 0 var(--amber);
+    }
+
+    .cover-sub {
+      font-size: 8.4pt;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.38;
+      padding: 0 2mm;
+    }
+
+    .collage-slot {
+      flex-grow: 1;
+      margin: 3.5mm 0 2.5mm;
+      background: var(--amber-soft);
+      border: 1.5px dashed var(--navy);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4mm;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .collage-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    .cover-ribbon {
+      background: var(--navy);
+      color: #fff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 8.2pt;
+      font-weight: 800;
+      text-align: center;
+      padding: 2.8mm;
+      border-radius: 6px;
+      transform: rotate(-1deg);
+    }
+
+    /* PANEL 2: Speech Bubbles */
+    .bubble-card {
+      background: #fff;
+      border: 1.5px solid var(--navy);
+      border-radius: 10px;
+      padding: 2.8mm 3.2mm;
+      box-shadow: 2.5px 2.5px 0 var(--crimson);
+    }
+
+    .bubble-card h3 {
+      font-size: 8.6pt;
+      font-weight: 800;
+      margin-bottom: 1mm;
+    }
+
+    .bubble-card p {
+      font-size: 7.4pt;
+      line-height: 1.36;
+      color: var(--muted);
+    }
+
+    /* PANEL 3: Grid 2x2 Sticker Cards */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.8mm;
+      flex-grow: 1;
+    }
+
+    .sticker-card {
+      border: 1.5px solid var(--navy);
+      border-radius: 10px;
+      padding: 3mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .sticker-card .num {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13pt;
+      font-weight: 900;
+    }
+
+    .sticker-card h3 {
+      font-size: 8.5pt;
+      font-weight: 800;
+      margin: 1.5mm 0 1mm;
+    }
+
+    .sticker-card p {
+      font-size: 7pt;
+      line-height: 1.33;
+    }
+
+    .sc-1 { background: var(--amber-soft); color: var(--navy); }
+    .sc-2 { background: var(--amber); color: var(--navy); }
+    .sc-3 { background: var(--crimson); color: #fff; }
+    .sc-3 h3, .sc-3 .num { color: #fff; }
+    .sc-4 { background: var(--navy); color: #fff; }
+    .sc-4 h3, .sc-4 .num { color: var(--amber); }
+
+    /* PANEL 4: Action Checklist */
+    .check-item {
+      background: #fff;
+      border: 1.5px solid var(--navy);
+      border-radius: 8px;
+      padding: 2.8mm 3mm;
+      display: flex;
+      gap: 2.8mm;
+      align-items: flex-start;
+      box-shadow: 2.5px 2.5px 0 var(--amber);
+    }
+
+    .checkbox-box {
+      width: 14px;
+      height: 14px;
+      border: 1.8px solid var(--navy);
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: #fff;
+    }
+
+    .check-item h3 {
+      font-size: 8.5pt;
+      font-weight: 800;
+      margin-bottom: 1mm;
+    }
+
+    .check-item p {
+      font-size: 7.3pt;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: none;
+        padding: 0;
+        gap: 0;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .sheet {
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .sheet:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      body.show-guides .panel:not(:last-child) {
+        border-right: none;
+      }
+    }
+  </style>
+</head>
+<body class="show-guides">
+
+  <!-- Toolbar Pratinjau -->
+  <div class="toolbar no-print">
+    <span><strong>Pratinjau Cetak A4 Lanskap (2 Sisi)</strong></span>
+    <label>
+      <input type="checkbox" checked onchange="document.body.classList.toggle('show-guides', this.checked)" />
+      Tampilkan Garis Lipat
+    </label>
+    <button onclick="window.print()">Simpan PDF / Cetak</button>
+  </div>
+
+  <!-- =========================================================
+       HALAMAN 1: SISI LUAR LEAFLET (Panel 5 | Panel 6 | Panel 1)
+       ========================================================= -->
+  <section class="sheet">
+
+    <!-- PANEL 5: Lipatan Dalam -->
+    <div class="panel">
+      <div>
+        <span class="badge badge-amber">RUANG KOLABORASI</span>
+        <h2 class="panel-title">Bakesbangpol Ada Buat Apa Aja?</h2>
+        <p class="lead-text">
+          Bidang Ideologi, Wawasan Kebangsaan, dan Ketahanan Ekososbudagama membuka ruang kolaborasi nyata bareng pelajar dan mahasiswa lewat berbagai program:
+        </p>
+      </div>
+
+      <div class="card-stack">
+        <div class="ed-card">
+          <svg class="ed-card-icon" viewBox="0 0 24 24" fill="none" stroke="#0F294A" stroke-width="2">
+            <circle cx="12" cy="8" r="5" fill="#E5A93C"/>
+            <path d="M8.5 12.5L7 21l5-3 5 3-1.5-8.5" fill="#D9383A"/>
+          </svg>
+          <div>
+            <h3>Seleksi & Diklat Paskibraka</h3>
+            <p>Wadah pembinaan karakter, kedisiplinan, dan jiwa kepemimpinan pelajar tingkat daerah hingga nasional.</p>
+          </div>
+        </div>
+
+        <div class="ed-card">
+          <svg class="ed-card-icon" viewBox="0 0 24 24" fill="none" stroke="#0F294A" stroke-width="2">
+            <path d="M3 10l9-6 9 6v10H3V10z" fill="#FDF3DC"/>
+            <path d="M9 20v-6h6v6" fill="#D9383A"/>
+          </svg>
+          <div>
+            <h3>Bakesbangpol Goes to School & Campus</h3>
+            <p>Sesi edukasi dan obrolan kebangsaan interaktif dalam rangkaian MPLS sekolah maupun PKKMB kampus.</p>
+          </div>
+        </div>
+
+        <div class="ed-card">
+          <svg class="ed-card-icon" viewBox="0 0 24 24" fill="none" stroke="#0F294A" stroke-width="2">
+            <rect x="3" y="4" width="13" height="9" rx="3" fill="#E5A93C"/>
+            <path d="M8 13v4l4-4" fill="#E5A93C"/>
+            <rect x="9" y="10" width="12" height="8" rx="3" fill="#D9383A"/>
+          </svg>
+          <div>
+            <h3>Dialog Kebangsaan & Forum Pemuda</h3>
+            <p>Ruang temu gagasan lintas sekolah, organisasi mahasiswa, dan komunitas kreatif untuk merawat kerukunan.</p>
+          </div>
+        </div>
+
+        <div class="ed-card">
+          <svg class="ed-card-icon" viewBox="0 0 24 24" fill="none" stroke="#0F294A" stroke-width="2">
+            <path d="M12 3l8 4v5c0 5-3.5 8.5-8 9.5-4.5-1-8-4.5-8-9.5V7l8-4z" fill="#D9383A"/>
+            <path d="M9 12l2 2 4-4" stroke="#fff" stroke-width="2.2"/>
+          </svg>
+          <div>
+            <h3>Pendidikan Bela Negara</h3>
+            <p>Penguatan wawasan kebangsaan dan ketahanan diri generasi muda dalam menghadapi tantangan zaman.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 6: Sampul Belakang (Back Cover) -->
+    <div class="panel">
+      <div>
+        <div class="quote-box">
+          <p>“Persatuan bukan berarti seragam, melainkan harmonis dalam keberagaman.”</p>
+        </div>
+
+        <h2 class="panel-title" style="text-align:center; font-size:13pt;">
+          Punya Ide Kegiatan Kebangsaan di Sekolah atau Kampusmu?
+        </h2>
+        <p class="lead-text" style="text-align:center; margin-bottom:2mm;">
+          Yuk, kolaborasi bareng <strong>Bakesbangpol</strong>! Kami terbuka untuk diskusi, sosialisasi, maupun kegiatan kepemudaan yang berdampak positif.
+        </p>
+      </div>
+
+      <div class="qr-section">
+        <div class="qr-frame">
+          <!-- Ganti SVG ini dengan gambar QR Code asli instansi Anda -->
+          <svg width="78" height="78" viewBox="0 0 25 25" fill="#0F294A">
+            <path d="M1 1h7v7H1V1zm2 2v3h3V3H3zm14-2h7v7h-7V1zm2 2v3h3V3h-3zM1 17h7v7H1v-7zm2 2v3h3v-3H3zm7-16h2v4h-2V3zm3 2h2v2h-2V5zm-3 4h4v2h-4V9zm-7 2h4v2H3v-2zm6 2h2v4H9v-4zm4-2h2v2h-2v-2zm4 0h4v2h-4v-2zm-2 4h2v4h-2v-4zm4 2h2v4h-2v-4zm-8 4h4v2h-4v-2z"/>
+          </svg>
+        </div>
+        <span class="qr-pill">Scan buat Info Lengkap</span>
+        <span style="font-size:6.8pt; color:var(--muted); margin-top:1.5mm; text-align:center;">
+          Akses jadwal kegiatan, materi edukasi digital & layanan.
+        </span>
+      </div>
+
+      <div class="contact-box">
+        <strong>Badan Kesatuan Bangsa dan Politik</strong>
+        Alamat: Jalan Letjen Sukowati 51<br />
+        Telepon / WA: 0896-7307-1675<br />
+        Email: kesbangpol.salatiga.go.id<br />
+        IG / TikTok: kesbangpol_salatiga • Web: [www.bakesbangpol.salatiga.go.id]
+      </div>
+    </div>
+
+    <!-- PANEL 1: Sampul Depan (Front Cover) -->
+    <div class="panel">
+      <div class="cover-header">
+        <div class="gov">PEMERINTAH KOTA SALATIGA</div>
+        <div class="agency">BADAN KESATUAN BANGSA DAN POLITIK</div>
+      </div>
+
+      <div class="cover-hero">
+        <span class="badge badge-crimson">EDISI PELAJAR & MAHASISWA</span>
+        <h1 class="cover-headline">
+          BEDA TONGKRONGAN,<br />
+          <span>SATU FREKUENSI.</span>
+        </h1>
+        <p class="cover-sub">
+          Wawasan Kebangsaan Versi Anak Muda: Nggak Kaku, Tetap Satu.
+        </p>
+      </div>
+
+      <!-- Area Foto Kolase: Simpan file aset/kolase-pelajar.png di repo GitHub -->
+      <div class="collage-slot">
+        <img src="aset/kolase-pelajar.png" alt="Kolase Pelajar dan Mahasiswa" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+        <div style="display:none; font-size:7.5pt; color:var(--navy);">
+          <strong>[Area Kolase Foto Pelajar & Mahasiswa]</strong><br />
+          Simpan foto PNG transparan di folder<br />
+          <code>aset/kolase-pelajar.png</code>
+        </div>
+      </div>
+
+      <div class="cover-ribbon">
+        Bakesbangpol × Generasi Muda
+      </div>
+    </div>
+
+  </section>
+
+  <!-- =========================================================
+       HALAMAN 2: SISI DALAM LEAFLET (Panel 2 | Panel 3 | Panel 4)
+       ========================================================= -->
+  <section class="sheet">
+
+    <!-- PANEL 2: Halaman Dalam - Kiri -->
+    <div class="panel">
+      <div>
+        <span class="badge badge-crimson">KENAPA HARUS PEDULI?</span>
+        <h2 class="panel-title">Emang Wasbang Sepenting Itu?</h2>
+        <p class="lead-text">
+          Wawasan kebangsaan bukan sekadar materi hafalan di kelas atau mata kuliah wajib. Ini soal cara pandang kita sebagai generasi muda dalam menjaga persatuan dan tetap solid di tengah derasnya arus informasi digital.
+        </p>
+      </div>
+
+      <div style="display:flex; justify-content:center; margin: 1mm 0 2.5mm;">
+        <svg width="68" height="68" viewBox="0 0 64 64" fill="none">
+          <rect x="18" y="6" width="28" height="52" rx="5" fill="#fff" stroke="#0F294A" stroke-width="2.5"/>
+          <path d="M32 18l11 5v7c0 7-4.8 11.8-11 13.5C25.8 41.8 21 37 21 30v-7l11-5z" fill="#D9383A" stroke="#0F294A" stroke-width="2"/>
+          <path d="M27.5 30l3 3 6-6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="32" cy="52" r="2" fill="#0F294A"/>
+        </svg>
+      </div>
+
+      <div class="card-stack">
+        <div class="bubble-card">
+          <h3>Anti-Hoaks & FOMO</h3>
+          <p>Nggak gampang kepancing isu provokatif, ujaran kebencian, atau polarisasi di linimasa media sosial.</p>
+        </div>
+
+        <div class="bubble-card">
+          <h3>Ruang Aman Berteman</h3>
+          <p>Bebas berekspresi dan berkarya tanpa merendahkan suku, agama, ras, maupun latar belakang teman sendiri.</p>
+        </div>
+
+        <div class="bubble-card">
+          <h3>Melek Situasi Sekitar</h3>
+          <p>Peka terhadap dinamika sosial di lingkungan sekolah, kampus, hingga masyarakat sekitar.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: Halaman Dalam - Tengah (4 Konsensus Dasar) -->
+    <div class="panel">
+      <div>
+        <span class="badge badge-navy">PONDASI UTAMA</span>
+        <h2 class="panel-title">Starter Pack Anak Bangsa: <span style="color:var(--crimson);">4 Konsensus Dasar</span></h2>
+        <p class="lead-text">
+          Empat pegangan utama biar langkah kita tetap searah meski latar belakang berbeda:
+        </p>
+      </div>
+
+      <div class="grid-2x2">
+        <div class="sticker-card sc-1">
+          <div class="num">01.</div>
+          <div>
+            <h3>Pancasila</h3>
+            <p>Kompas moral dan nilai kemanusiaan yang menjaga sikap kita tetap adil, beradab, dan penuh empati.</p>
+          </div>
+        </div>
+
+        <div class="sticker-card sc-2">
+          <div class="num">02.</div>
+          <div>
+            <h3>UUD NRI Tahun 1945</h3>
+            <p>Aturan main konstitusional yang melindungi hak sekaligus mengatur kewajiban setiap warga negara.</p>
+          </div>
+        </div>
+
+        <div class="sticker-card sc-3">
+          <div class="num">03.</div>
+          <div>
+            <h3>NKRI</h3>
+            <p>Rumah besar kita dari Sabang sampai Merauke—bentuk negara final yang wajib kita jaga keutuhannya bersama.</p>
+          </div>
+        </div>
+
+        <div class="sticker-card sc-4">
+          <div class="num">04.</div>
+          <div>
+            <h3>Bhinneka Tunggal Ika</h3>
+            <p>Semangat bersatu dalam keberagaman. Beda selera, budaya, dan pendapat itu wajar—tetap satu tujuan.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 4: Halaman Dalam - Kanan (Action Checklist) -->
+    <div class="panel">
+      <div>
+        <span class="badge badge-amber">ACTION CHECKLIST</span>
+        <h2 class="panel-title">Cara Simpel Nunjukin Cinta Tanah Air</h2>
+        <p class="lead-text">
+          Nggak perlu nunggu hal besar, mulai aja dari kebiasaan harian berikut:
+        </p>
+      </div>
+
+      <div class="card-stack">
+        <div class="check-item">
+          <div class="checkbox-box"></div>
+          <div>
+            <h3>Cek Fakta Sebelum Repost</h3>
+            <p>Biasakan saring informasi sebelum sharing. Jadilah pemutus rantai misinformasi di grup chat dan media sosial.</p>
+          </div>
+        </div>
+
+        <div class="check-item">
+          <div class="checkbox-box"></div>
+          <div>
+            <h3>Beda Opini ≠ Musuhan</h3>
+            <p>Diskusi di kelas atau forum organisasi boleh kritis, tapi kepala tetap dingin dan saling menghargai.</p>
+          </div>
+        </div>
+
+        <div class="check-item">
+          <div class="checkbox-box"></div>
+          <div>
+            <h3>Support Karya Lokal</h3>
+            <p>Bangga menggunakan produk UMKM, menikmati musik, seni, dan inovasi kreatif buatan anak negeri.</p>
+          </div>
+        </div>
+
+        <div class="check-item">
+          <div class="checkbox-box"></div>
+          <div>
+            <h3>Aktif Bergerak & Berdampak</h3>
+            <p>Ambil peran positif lewat OSIS, BEM, komunitas kepemudaan, atau aksi peduli lingkungan sekitar.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</body>
+</html>
